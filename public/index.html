@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QR Generator</title>
+  <style>
+    body { font-family: Arial; max-width: 600px; margin: 2rem auto; }
+    input, button { margin: 0.5rem 0; padding: 0.5rem; width: 100%; }
+    .qr { margin: 1rem 0; border: 1px solid #ccc; padding: 1rem; }
+    img { max-width: 100%; }
+  </style>
+</head>
+<body>
+  <h2>Create QR Code</h2>
+  <input id="name" placeholder="Name">
+  <input id="url" placeholder="Destination URL">
+  <button onclick="createQR()">Generate</button>
+
+  <div id="result"></div>
+
+  <h3>All QR Codes</h3>
+  <div id="list"></div>
+
+  <script>
+    async function createQR() {
+      const name = document.getElementById('name').value;
+      const url = document.getElementById('url').value;
+      const res = await fetch('/api/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, url })
+      });
+      const data = await res.json();
+      loadList();
+    }
+
+    async function loadList() {
+      const res = await fetch('/api/list');
+      const list = await res.json();
+      const container = document.getElementById('list');
+      container.innerHTML = '';
+
+      Object.entries(list).forEach(([id, { name, url }]) => {
+        container.innerHTML += `
+          <div class="qr">
+            <strong>${name}</strong><br>
+            <a href="/qr/${id}" target="_blank">/qr/${id}</a><br>
+            <img src="https://api.qrserver.com/v1/create-qr-code/?data=${location.origin}/qr/${id}&size=150x150"><br>
+            <input value="${url}" onchange="updateQR('${id}', this.value)">
+          </div>
+        `;
+      });
+    }
+
+    async function updateQR(id, url) {
+      await fetch('/api/update/' + id, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+      alert('Updated!');
+    }
+
+    loadList();
+  </script>
+</body>
+</html>
